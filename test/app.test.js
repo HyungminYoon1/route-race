@@ -20,7 +20,7 @@ class Element {
   focus() {this.focused = true;}
   select() {this.selected = true;}
 }
-test("actual UI handlers preserve map/settings across import and undo, and gate durable completion", async () => {
+test("actual UI handlers preserve map/settings across import and undo, and gate durable completion", async t => {
   const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
   const nodes = new Map([...html.matchAll(/id="([^"]+)"/g)].map(([, id]) => ["#" + id, new Element()]));
   const modes = [...html.matchAll(/data-mode="([^"]+)"/g)].map(([, mode]) => {const e = new Element(); e.dataset.mode = mode; return e;});
@@ -51,6 +51,17 @@ test("actual UI handlers preserve map/settings across import and undo, and gate 
   };
   try {
     await import("../dist/src/app.js?handler-test");
+    await t.test("edge: composing Enter and arrows do not mutate map or cursor", async () => {
+      await click("clear"); await weightBrush(); await key("ArrowRight");
+      const before = await code(), cursorBefore = nodes.get("#cursor").textContent;
+      await nodes.get("#map").trigger("keydown", {key: "Enter", isComposing: true});
+      assert.equal(await code(), before);
+      await nodes.get("#map").trigger("keydown", {key: "ArrowRight", isComposing: true});
+      assert.equal(nodes.get("#cursor").textContent, cursorBefore);
+      await key("Enter");
+      assert.equal(importMap(await code()).board.cells[102], 5);
+      await click("restart");
+    });
     assert.equal(data.size, 0); assert.equal(clipboardWrites.length, 0);
     await click("sample"); await change("terrainCost", 9); await weightBrush();
     await key("ArrowRight"); await key(" "); await change("weight", 4);

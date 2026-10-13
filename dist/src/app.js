@@ -238,6 +238,7 @@ map.addEventListener("pointerdown", e => {if (e.button !== 0) return; drawing = 
 map.addEventListener("pointermove", e => {if (drawing) pointer(e);});
 for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) map.addEventListener(event, () => {drawing = false; lastCell = -1;});
 map.addEventListener("keydown", e => {
+  if (e.isComposing) return;
   const keys = {ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
   if (keys[e.key]) {e.preventDefault(); cursor = {x: clamp(cursor.x + keys[e.key][0], 0, board.width - 1), y: clamp(cursor.y + keys[e.key][1], 0, board.height - 1)}; render();}
   else if (e.key === " " || e.key === "Enter") {e.preventDefault(); applyPaint(cursor.x, cursor.y, mode, true);}

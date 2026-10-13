@@ -1,5 +1,16 @@
 # Decisions
 
+## D13 — Edge input/lifecycle guards / 2026-10-13
+
+- Context: systematic test-first audit exposed obsolete or unintended UI events; original failing assertions are in edge-cases-20261013.md.
+- Options: suppress all Enter input; add input delay; check composition flag.
+- Decision: Ignore composing key events in the canvas editor before moving the cursor or painting.
+- Rationale: prevent a stale/unintended event from changing the current session while retaining normal input and existing pure model rules.
+- Affected files: dist/src/app.js, test/app.test.js, test/edge.test.js, tools/edge-browser.cjs, docs/edge-cases-20261013.md and verification.md.
+- Data/policy: no schema/key/version/retention/achievement/rule change. No external service, paid change, identity, analytics or storage expansion.
+- Follow-up review: parent reviews integration, existing campaign solutions and actual captures; physical IME/touch and cross-tab races remain unverified. Browser-only fixtures are explicitly labeled; Node regression tests are included in existing CI commands. No commit/push/deploy by this owner.
+
+
 ## D12 — 비용·횟수·추정의 반례 과제 / 2026-10-13
 
 - 맥락: 실제 비교 결과를 설명하거나 조건을 바꿔 반례를 찾는 후속 과제가 필요했습니다.
