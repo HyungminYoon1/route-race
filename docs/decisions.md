@@ -1,5 +1,14 @@
 # Decisions
 
+## D12 — 비용·횟수·추정의 반례 과제 / 2026-10-13
+
+- 맥락: 실제 비교 결과를 설명하거나 조건을 바꿔 반례를 찾는 후속 과제가 필요했습니다.
+- 대안: 생성·동률·휴리스틱 규칙 변경 / 새 순위·완료 개수 추가 / 기존 조작으로 재현하는 설명 과제.
+- 결정: RR1-lure-0에서 w=1/2/4 비교, 1~8칸 설계 후 한 칸 복구, 미로의 막다른 가지에서 g/h 후보 추적 과제를 추가합니다. RR1/RRM1·탐색·채점·독립 완료 total=1·저장 계약은 유지합니다.
+- 이유: 실제 경로 비용·횟수·확장 기록을 근거로 전략 차이를 설명하며 새 과제 읽기나 예측으로 완료를 부풀리지 않습니다.
+- 영향 파일: dist/index.html, README.md, docs/verification.md.
+- 후속 검토: Weighted A*의 비용·확장 수 개선이나 근사 비율을 보장하지 않습니다. 메인은 실제 통합 캡처를 갱신합니다.
+
 ## D08 — Full edited-map export/import and bounded undo / 2026-10-09
 
 - Context: the user authorized full-map sharing; RR1 only reproduces a generator seed and loses edits/endpoints/settings.

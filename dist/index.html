@@ -56,6 +56,11 @@
 <article class="lane weighted"><div class="lane-heading"><h3>Weighted A*</h3><small>g + wh</small></div><canvas id="weighted" width="800" height="480" role="img" aria-label="Weighted A* 탐색 경로"></canvas><div class="results" id="weightedMetrics"></div><p id="weightedGuarantee">w=2: 최소 비용 보장 없음</p><p>거리를 강조하는 별도 전략. 닫힌 칸을 재확장하지 않으며 E를 꺼내면 종료합니다.</p><div class="trace-info" id="weightedTrace"></div></article>
 </div>
 <div id="comparison" class="comparison" aria-label="완료 결과 비교"></div>
+<details class="conditions"><summary>반례와 설명 과제</summary>
+<p>거리 가중치 비교: RR1-lure-0을 재현하고 w=1·2·4를 각각 실행하세요. 경로 비용과 확장 수를 기록하고, 더 적게 확장한 경로가 더 비쌀 수 있는지 확인하세요. w 변경은 예측을 초기화하므로 매번 다시 예측합니다.</p>
+<p>비용과 횟수 분리: 빈 지도에서 험지 1~8칸으로 비용 차이 8 이상을 만든 뒤, 한 칸을 평지로 되돌려 보세요. BFS의 이동 횟수와 실제 진입 비용, Dijkstra의 우회 횟수를 함께 비교하고 어떤 비용에서 우회가 이득인지 설명하세요.</p>
+<p>추정의 한계: 미로에서 도착점에 가까운 막다른 가지를 찾고 한 단계씩 재생하세요. 맨해튼 거리는 벽을 무시합니다. 꺼낸 칸의 g·h와 다음 후보를 근거로 A*가 그 가지를 먼저 선택한 이유를 설명하세요. 관찰한 한 지도의 확장 수를 모든 지도에 일반화하지 마세요.</p>
+</details>
 </section>
 <details class="conditions"><summary>탐색 규칙 · 저장 범위</summary><p>상하좌우 이동, 출발 칸 비용 제외. 평지 1, 험지 2~99, 벽 통과 불가. RR1 도전과 설계 미션은 1/5 비용을 유지합니다. 이웃 발견은 오른쪽→아래→왼쪽→위 순서이며, 우선값 동률이면 먼저 발견한 후보를 꺼냅니다.</p><p>각 칸은 최대 한 번 확장합니다. Dijkstra·A*의 최소 비용은 이 지도의 진입 비용 합에 대한 보장입니다. Weighted A*는 w=1이면 A*와 같고, w&gt;1은 최적 비용·근사 비율 보장 없음.</p><p>RR1은 원본 생성 규칙과 시드, RRM1은 편집 지도 전체와 w를 담습니다. 예측·탐색 결과·되돌리기는 저장하지 않습니다. 완료 기록 외 편집 상태는 새로고침하면 초기화됩니다. 서버·업로드·공개 순위는 없습니다.</p><a href="https://visualgo.net/en/sssp" target="_blank" rel="noopener noreferrer">최단 경로 개념 ↗</a></details>
 </main><footer>ROUTE RACE</footer>

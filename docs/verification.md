@@ -1,5 +1,19 @@
 # Verification
 
+## 2026-10-13 — 반례와 설명 과제 / LOCAL
+
+추가 화면 근거: 아래 QA 폴더의 `changed-guide-320.png`는 펼친 새 과제 부분의 원본 크기 캡처입니다(`capture.cjs`). 줄바꿈·잘림·320px 문서 폭을 확인했습니다. 확인한 격리 브라우저의 콘솔 오류·경고는 네 앱 모두0개입니다.
+
+- 소스: 저장소 목록·깨끗한 시작 상태, architecture.md, README.md, decisions/verification, gitattributes/gitignore/package, HTML·모든 src, 실제 app 콜백 시험·Bellman–Ford oracle 시험, check/serve 전체 확인(VERIFIED). 나머지 모델/공유/저장 시험과 CSS는 목록·관련 검사/실행으로 확인했으며 전체 재감사는 하지 않았습니다(PARTIAL). api-spec.md/requirements.md/AGENTS.md 없음. 부모 목록만 확인(PARTIAL); 형제·갤러리·순위 서버 내용은 NOT_INSPECTED/NOT_MODIFIED.
+- 오류 조사: 재현·수정할 신규 탐색 오류는 확인하지 못했습니다. 독립 오라클과 기존 추적·동률·종료·코덱 계약을 유지합니다.
+- 개선: w별 비용/확장 수 반례, 한 칸 복구 전후 BFS/Dijkstra의 비용과 횟수 비교, 미로 막다른 가지의 g/h 후보 설명 과제. UI 변경 YES.
+- 파일: dist/index.html, README.md, docs/decisions.md, docs/verification.md.
+- 최종 로컬: `npm test`26/26, `npm run check` PASS, `git diff --check` PASS. 600개 도전·180개 별도 지도·60개 사용자 비용 지도 독립 오라클, 전체 코드 왕복과 독립 완료 제외 조건 유지. 모든 JS·생성·탐색·점수/완료·저장 모듈 변경 없음.
+- 브라우저: 자기 loopback/격리 Playwright Chromium. RR1-lure-0의 A* 비용23/43칸; Weighted w1=23/43, w2=23/45, w4=61/20. 실제 반례 확인. 빈 지도에서 키보드로 험지3칸 설계: BFS29·Dijkstra19·차이10·독립 완료1/1. 되돌리기, 잘못된 RR1/RRM1 거절과 지도 보존, S 주변4벽으로 전 전략 경로 없음, reduced-motion 시작 정지·한 단계 추적 확인. 1440×1000/390×844/320×844에서 결과와 과제 열림 상태 가로 넘침 없음. 관찰한 pageerror0.
+- 캡처: 무시된 `tmp/output/playwright/qa-20261013/`의 `weighted-counterexample-1440.png`, `build-complete-1440.png`, `build-complete-390.png`, `build-complete-320.png`, `unreachable-320.png`; desktop/mobile 육안 확인. `qa.cjs`와 선택자 `#weight`, `#finish`, `#map`, `[data-mode="weight"]`, `.conditions`.
+- 근거(2026-10-13 확인): [UC Berkeley CS188 Informed Search](https://inst.eecs.berkeley.edu/~cs188/textbook/search/informed.html). g/h와 벽을 무시한 맨해튼 추정의 뜻을 대조했습니다. 이 앱의 일관적 추정·닫힌 칸 정책·w>1 한계는 architecture와 독립 oracle 시험에 따릅니다. 수치는 위 코드·이 구현의 결과이며 실행 시간 벤치마크가 아닙니다.
+- 한계: 실제 터치·다른 엔진·스크린리더·페이지 숨김·동일 origin 갤러리 통합은 이번 브라우저 범위 밖. REMOTE_CI/LIVE NOT_RUN. 커밋/푸시/배포/다른 에이전트/외부 서비스 추가 없음.
+
 ## Scope
 
 route-race: model source and focused tests, static asset/syntax checks, browser interaction, remote workflow and public site are separate evidence levels. Existing unrelated services remain outside this change.
