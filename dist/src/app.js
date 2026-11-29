@@ -245,7 +245,8 @@ map.addEventListener("keydown", e => {
 });
 $("#challenge").addEventListener("change", e => loadChallenge(e.target.value, freshSeed()));
 $("#random").addEventListener("click", () => loadChallenge($("#challenge").value, freshSeed()));
-$("#replay").addEventListener("click", () => {
+$("#replay-form").addEventListener("submit", event => {
+  event.preventDefault();
   try {const code = parseChallengeCode($("#replayCode").value.trim()); loadChallenge(code.id, code.seed);}
   catch {status("재현 코드를 확인하세요. 예: RR1-maze-2026 (시드 0~4294967295). 현재 지도는 유지됩니다."); $("#replayCode").focus();}
 });

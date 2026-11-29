@@ -15,7 +15,7 @@ const primaryFlow=async(page,outDir)=>{
    if(w==='4')ok(comparisons[w].includes('Weighted A* · 비용 61'),'w=4 cost counterexample');
  }
  await page.screenshot({path:outDir+'/weighted-counterexample-1440.png',fullPage:true});
- await page.locator('#replayCode').fill('RR1-maze-4294967296');await page.locator('#replay').click();
+ await page.locator('#replayCode').fill('RR1-maze-4294967296');await page.locator('#replayCode').press('Enter');
  ok((await page.locator('#status').innerText()).includes('현재 지도는 유지'),'invalid RR1 rejected');
  await page.locator('#clear').click();await page.locator('[data-mode="weight"]').click();
  await page.locator('#map').focus();for(let i=0;i<3;i++)await page.keyboard.press('ArrowRight');

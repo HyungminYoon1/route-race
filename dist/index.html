@@ -12,12 +12,12 @@
 <header><a class="brand" href="./">ROUTE <b>RACE</b></a><nav aria-label="사이트 링크"><a href="https://hyungminyoon1.github.io/web-lab/">WEB LAB ↗</a><a href="https://github.com/HyungminYoon1/route-race" target="_blank" rel="noopener noreferrer">소스 ↗</a></nav></header>
 <main>
 <div class="title"><h1>길찾기 전략 비교</h1><button id="run" class="primary">네 전략 실행</button></div>
-<section class="challenge-bar" aria-label="도전 선택과 재현">
+<form id="replay-form" class="challenge-bar" aria-label="도전 선택과 재현">
 <div><label for="challenge">도전 지형</label><select id="challenge"><option value="trap">싼 우회로 · 비용 함정</option><option value="maze">막다른 미로 · 가지 탐색</option><option value="bottleneck">엇갈린 관문 · 병목</option><option value="lure">거리의 유혹 · 추정의 한계</option><option value="mixed">구조된 황야 · 혼합 지형</option></select></div>
-<button id="random">새 시도 ↻</button>
-<div class="replay-field"><label for="replayCode">원본 재현 코드</label><input id="replayCode" type="text" maxlength="32" spellcheck="false" autocomplete="off" aria-describedby="codeHelp"></div><button id="replay">코드로 재현</button>
+<button id="random" type="button">새 시도 ↻</button>
+<div class="replay-field"><label for="replayCode">원본 재현 코드</label><input id="replayCode" enterkeyhint="go" type="text" maxlength="32" spellcheck="false" autocomplete="off" aria-describedby="codeHelp"></div><button id="replay" type="submit">코드로 재현</button>
 <p id="codeHelp">RR1은 원본 지형만 복원합니다. 편집 지도와 w는 아래 지도 코드로 공유하세요.</p>
-</section>
+</form>
 <details class="map-sharing"><summary>지도 코드 내보내기 · 가져오기</summary>
 <label for="mapCode">RRM1 지도 코드</label><textarea id="mapCode" rows="3" maxlength="8192" spellcheck="false" autocomplete="off" aria-describedby="mapShareHelp"></textarea>
 <div class="share-actions"><button id="exportMap">코드 만들기</button><button id="copyMap">현재 지도 복사</button><button id="importMap">가져오기</button></div>

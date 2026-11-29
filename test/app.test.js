@@ -100,7 +100,7 @@ test("actual UI handlers preserve map/settings across import and undo, and gate 
     assert.equal(nodes.get("#mapCode").selected, true);
     assert.ok(nodes.get("#status").textContent.includes("직접 복사"));
     // The original RR1 lane and its known comparison still work.
-    nodes.get("#replayCode").value = "RR1-trap-2026"; await click("replay"); await click("finish");
+    nodes.get("#replayCode").value = "RR1-trap-2026"; await nodes.get("#replay-form").trigger("submit"); await click("finish");
     assert.ok(nodes.get("#comparison").textContent.includes("BFS · 비용 65"));
     assert.ok(nodes.get("#comparison").textContent.includes("Dijkstra · 비용 23"));
     assert.equal(data.has(RECORD_KEY), false);
