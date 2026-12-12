@@ -8,10 +8,10 @@ const colors = {bfs: "#3775c0", dijkstra: "#2d8652", astar: "#8959b4", weighted:
 const names = {bfs: "BFS", dijkstra: "Dijkstra", astar: "A*", weighted: "Weighted A*"};
 let challenge = "trap", seed = 2026, board = challengeBoard(challenge, seed), baseline = structuredClone(board);
 let mode = "wall", cursor = {x: board.start % board.width, y: Math.floor(board.start / board.width)};
-let results = null, progress = 0, running = false, last = 0, drawing = false, lastCell = -1;
+let results = null, progress = 0, running = false, last = 0, stroke = null;
 let prediction = null, lockedPrediction = null, mission = "predict", weight = 2, edited = false, history = [], source = "challenge";
 let animationId = null;
-let terrainCost = 5, originMap = null, hintUsed = false, independent = false, achievement = null;
+let terrainCost = 5, originMap = null, attempt = {hintUsed: false, independent: false}, achievement = null;
 let storage = null;
 try {storage = window.localStorage;} catch {}
 const maxSteps = () => Math.max(1, ...(results ?? []).map(r => r.visited.length));
@@ -36,9 +36,15 @@ function freshSeed() {
   if (value === seed) value = (value ^ 0x9e3779b9) >>> 0;
   return value;
 }
-function replace(next, text, keepHistory = false) {
-  board = next; baseline = structuredClone(next); if (!keepHistory) history = []; edited = false; invalidate();
-  hintUsed = $("#hint").open; independent = source === "build" && !hintUsed;
+function replace(next, text, options) {
+  pushHistory();
+  stroke = null;
+  board = next; baseline = structuredClone(next); edited = false; invalidate();
+  source = options.source; mission = options.mission; originMap = options.originMap ?? null;
+  challenge = options.challenge ?? challenge; seed = options.seed ?? seed;
+  weight = options.weight ?? weight; terrainCost = options.terrainCost ?? terrainCost;
+  $("#missionMode").value = mission; $("#challenge").value = challenge;
+  attempt = {hintUsed: $("#hint").open, independent: source === "build"};
   if (source === "build") terrainCost = 5;
   cursor = {x: board.start % board.width, y: Math.floor(board.start / board.width)};
   $("#weight").value = String(weight); $("#terrainCost").value = String(terrainCost);
@@ -46,12 +52,11 @@ function replace(next, text, keepHistory = false) {
   status(text); render();
 }
 function loadChallenge(id, nextSeed) {
-  board = challengeBoard(id, nextSeed); challenge = id; seed = nextSeed; mission = "predict"; source = "challenge";
-  $("#missionMode").value = mission; $("#challenge").value = id;
-  replace(board, "새 도전입니다.");
+  replace(challengeBoard(id, nextSeed), "새 도전입니다.", {challenge: id, seed: nextSeed, mission: "predict", source: "challenge"});
 }
 function pushHistory() {
-  history.push(structuredClone({board, baseline, source, mission, weight, terrainCost, edited, challenge, seed, originMap}));
+  // All edits of one attempt share eligibility, so undo cannot erase hint or tool use.
+  history.push({attempt, ...structuredClone({board, baseline, source, mission, weight, terrainCost, edited, challenge, seed, originMap, cursor})});
   if (history.length > 32) history.shift();
 }
 function snapshot(result) {
@@ -194,11 +199,11 @@ function render() {
   renderMission();
 }
 function solveAll(reveal = false, manual = false) {
-  hintUsed = hintUsed || $("#hint").open;
-  if (!manual) independent = false;
+  attempt.hintUsed ||= $("#hint").open;
+  if (!manual) attempt.independent = false;
   results = ALGORITHMS.map(a => solve(board, a, {weight})); lockedPrediction = prediction;
   if (manual && !achievement) {
-    const witness = independentWitness(board, {source, hintUsed, independent});
+    const witness = independentWitness(board, {source, ...attempt});
     if (witness) {
       const saved = saveAchievement(storage, witness, new Date().toISOString());
       if (saved.saved) achievement = witness;
@@ -211,10 +216,28 @@ function solveAll(reveal = false, manual = false) {
   render(); schedule(); return summary();
 }
 function applyPaint(x, y, newMode = mode, manual = false) {
-  const next = paint(board, x, y, newMode, terrainCost);
-  if (!manual) independent = false;
+  if (!manual) attempt.independent = false;
+  return paintSegment(x, y, newMode, null);
+}
+function paintSegment(x, y, brush, gesture) {
+  const from = gesture?.last ?? {x, y};
+  let next = board;
+  if (!gesture?.last) next = paint(next, x, y, brush, terrainCost);
+  else {
+    // Cross grid boundaries in order along the segment between cell centers.
+    // At an exact corner move diagonally, without painting either neighboring cell.
+    const dx = x - from.x, dy = y - from.y, nx = Math.abs(dx), ny = Math.abs(dy);
+    for (let ix = 0, iy = 0; ix < nx || iy < ny;) {
+      const vertical = (2 * ix + 1) * ny, horizontal = (2 * iy + 1) * nx;
+      if (vertical <= horizontal) ix++;
+      if (horizontal <= vertical) iy++;
+      next = paint(next, from.x + ix * Math.sign(dx), from.y + iy * Math.sign(dy), brush, terrainCost);
+    }
+  }
+  if (gesture) gesture.last = {x, y};
   if (next.start === board.start && next.end === board.end && next.cells.every((v, i) => v === board.cells[i])) {cursor = {x, y}; render(); return summary();}
-  pushHistory();
+  if (!gesture?.saved) pushHistory();
+  if (gesture) gesture.saved = true;
   board = next; cursor = {x, y}; edited = changes() > 0 || board.start !== baseline.start || board.end !== baseline.end; invalidate();
   status("지도 변경 · 결과와 예측 초기화"); render(); return summary();
 }
@@ -228,15 +251,29 @@ for (const b of document.querySelectorAll("[data-prediction]")) b.addEventListen
   if (!results) {prediction = b.dataset.prediction; renderMission();}
 });
 const map = $("#map");
-function pointer(event) {
+function pointer(event, release = false) {
+  if (stroke?.id !== event.pointerId) return;
   const p = canvasPointer(map, event);
-  if (p.x < 0 || p.y < 0 || p.x >= map.width || p.y >= map.height) return;
-  const x = Math.floor(p.x / map.width * board.width), y = Math.floor(p.y / map.height * board.height), i = y * board.width + x;
-  if (i !== lastCell) {lastCell = i; applyPaint(x, y, mode, true);}
+  if (p.x < 0 || p.y < 0 || p.x >= map.width || p.y >= map.height) {stroke.last = null; return;}
+  const x = Math.floor(p.x / map.width * board.width), y = Math.floor(p.y / map.height * board.height);
+  if (stroke.mode === "start" || stroke.mode === "end") {
+    if (release) applyPaint(x, y, stroke.mode, true);
+    else {cursor = {x, y}; render();}
+    return;
+  }
+  if (x !== stroke.last?.x || y !== stroke.last?.y) paintSegment(x, y, stroke.mode, stroke);
 }
-map.addEventListener("pointerdown", e => {if (e.button !== 0) return; drawing = true; lastCell = -1; map.focus(); map.setPointerCapture(e.pointerId); pointer(e);});
-map.addEventListener("pointermove", e => {if (drawing) pointer(e);});
-for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) map.addEventListener(event, () => {drawing = false; lastCell = -1;});
+map.addEventListener("pointerdown", e => {
+  if (stroke || !e.isPrimary || e.button !== 0) return;
+  stroke = {id: e.pointerId, mode, last: null, saved: false};
+  map.focus({preventScroll: true}); map.setPointerCapture(e.pointerId); pointer(e);
+});
+map.addEventListener("pointermove", pointer);
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) map.addEventListener(event, e => {
+  if (stroke?.id !== e.pointerId) return;
+  if (event === "pointerup") pointer(e, true);
+  stroke = null;
+});
 map.addEventListener("keydown", e => {
   if (e.isComposing) return;
   const keys = {ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
@@ -251,19 +288,28 @@ $("#replay-form").addEventListener("submit", event => {
   catch {status("재현 코드를 확인하세요. 예: RR1-maze-2026 (시드 0~4294967295). 현재 지도는 유지됩니다."); $("#replayCode").focus();}
 });
 $("#missionMode").addEventListener("change", e => {
-  mission = e.target.value; source = mission === "build" ? "build" : "challenge";
-  replace(mission === "build" ? emptyBoard() : challengeBoard(challenge, seed), mission === "build" ? "빈 지도에서 8칸 설계를 시작합니다." : "도전 원본에서 새 예측을 시작합니다.");
+  if (e.target.value === "build") newBuild();
+  else loadChallenge(challenge, seed);
 });
+function newBuild() {
+  replace(emptyBoard(), "빈 지도에서 비용 차이 설계 미션을 시작합니다.", {source: "build", mission: "build"});
+}
 $("#restart").addEventListener("click", () => {
-  if (source === "import") {weight = originMap.weight; terrainCost = originMap.terrainCost;}
-  replace(source === "import" ? structuredClone(originMap.board) : source === "build" ? emptyBoard() : source === "sample" ? defaultBoard() : challengeBoard(challenge, seed), "원본 복원");
+  const original = source === "import" ? originMap : null;
+  replace(structuredClone(baseline), "원본 복원", {source, mission, originMap: original,
+    weight: original?.weight ?? weight, terrainCost: original?.terrainCost ?? terrainCost});
 });
-$("#sample").addEventListener("click", () => {mission = "predict"; challenge = "trap"; source = "sample"; $("#missionMode").value = mission; $("#challenge").value = challenge; replace(defaultBoard(), "기본 지도");});
-$("#clear").addEventListener("click", () => {mission = "build"; source = "build"; $("#missionMode").value = mission; replace(emptyBoard(), "빈 지도에서 비용 차이 설계 미션을 시작합니다.");});
+$("#sample").addEventListener("click", () => {
+  replace(defaultBoard(), "기본 지도", {mission: "predict", challenge: "trap", source: "sample"});
+});
+$("#clear").addEventListener("click", newBuild);
 $("#undo").addEventListener("click", () => {
   if (!history.length) return;
-  ({board, baseline, source, mission, weight, terrainCost, edited, challenge, seed, originMap} = history.pop());
-  cursor = {x: board.start % board.width, y: Math.floor(board.start / board.width)};
+  const imported = source === "import";
+  stroke = null;
+  ({board, baseline, source, mission, weight, terrainCost, edited, challenge, seed, originMap, cursor, attempt} = history.pop());
+  if (imported) attempt.independent = false;
+  attempt.hintUsed ||= $("#hint").open;
   $("#missionMode").value = mission; $("#challenge").value = challenge;
   $("#weight").value = String(weight); $("#terrainCost").value = String(terrainCost);
   $("#replayCode").value = challengeCode(challenge, seed);
@@ -276,7 +322,7 @@ $("#terrainCost").addEventListener("change", e => {
   }
   terrainCost = next; render();
 });
-$("#hint").addEventListener("toggle", () => {if ($("#hint").open) hintUsed = true;});
+$("#hint").addEventListener("toggle", () => {if ($("#hint").open) attempt.hintUsed = true;});
 $("#exportMap").addEventListener("click", () => {
   $("#mapCode").value = exportMap(board, terrainCost, weight); status("지도 코드 생성됨");
 });
@@ -288,10 +334,9 @@ $("#copyMap").addEventListener("click", async () => {
 $("#importMap").addEventListener("click", () => {
   try {
     // Validate the complete payload before mutating any editor state.
-    const next = importMap($("#mapCode").value); pushHistory();
-    originMap = structuredClone(next); source = "import"; mission = "predict";
-    weight = next.weight; terrainCost = next.terrainCost; $("#missionMode").value = mission;
-    replace(next.board, "지도 가져옴 · 되돌리기 가능", true);
+    const next = importMap($("#mapCode").value);
+    replace(next.board, "지도 가져옴 · 되돌리기 가능", {source: "import", mission: "predict",
+      weight: next.weight, terrainCost: next.terrainCost, originMap: structuredClone(next)});
   } catch {status(`지도 코드 오류 · RRM1, 최대 ${MAX_MAP_CODE}자. 현재 지도 유지.`); $("#mapCode").focus();}
 });
 $("#eraseRecord").addEventListener("click", () => {

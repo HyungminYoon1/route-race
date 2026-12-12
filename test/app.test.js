@@ -17,6 +17,8 @@ class Element {
   addEventListener(name, fn) {(this.handlers[name] ??= []).push(fn);}
   async trigger(name, extra = {}) {for (const fn of this.handlers[name] ?? []) await fn({target: this, preventDefault() {}, ...extra});}
   getContext() {return new Proxy({}, {get: () => () => {}, set: () => true});}
+  getBoundingClientRect() {return {left: 0, top: 0, width: this.width, height: this.height};}
+  setPointerCapture(id) {assert.equal(id, 1);}
   focus() {this.focused = true;}
   select() {this.selected = true;}
 }
@@ -51,6 +53,57 @@ test("actual UI handlers preserve map/settings across import and undo, and gate 
   };
   try {
     await import("../dist/src/app.js?handler-test");
+    assert.equal(nodes.get("#undo").disabled, true);
+    await t.test("map replacement keeps the previous board, brush and challenge available", async () => {
+      await click("sample"); await change("terrainCost", 9); await weightBrush();
+      await key("ArrowRight"); await key(" ");
+      const edited = await code(), replay = nodes.get("#replayCode").value;
+      for (const replace of [() => click("clear"), () => click("sample"), () => click("restart"),
+        () => change("missionMode", "build"), () => change("challenge", "maze"), () => click("random")]) {
+        await replace();
+        assert.notEqual(await code(), edited);
+        assert.equal(nodes.get("#undo").disabled, false);
+        await click("undo");
+        assert.equal(await code(), edited);
+        assert.equal(nodes.get("#replayCode").value, replay);
+        assert.equal(nodes.get("#missionMode").value, "predict");
+      }
+    });
+    await t.test("a stroke fills skipped cells, ignores other pointers and undoes as one action", async () => {
+      await click("clear"); await weightBrush();
+      const before = await code(), map = nodes.get("#map");
+      const touch = (type, id, x, y) => map.trigger(type, {pointerId: id, isPrimary: id === 1, button: 0, clientX: x*40+20, clientY: y*40+20});
+      await touch("pointerdown", 1, 10, 3);
+      await touch("pointermove", 1, 5, 3);
+      await touch("pointerdown", 2, 1, 8);
+      await touch("pointercancel", 2, 1, 8);
+      await touch("pointerup", 1, 2, 6);
+      const cells = importMap(await code()).board.cells;
+      assert.deepEqual(cells.flatMap((v,i) => v === 5 ? [i] : []), [65,66,67,68,69,70,84,103,122]);
+      await click("undo"); assert.equal(await code(), before);
+    });
+    await t.test("diagonal strokes cover crossed cells and endpoint drags only modify the destination", async () => {
+      const map = nodes.get("#map"), choose = tool => modes.find(m => m.dataset.mode === tool).trigger("click");
+      const move = (type, x, y) => map.trigger(type, {pointerId: 1, isPrimary: true, button: 0, clientX: x*40+20, clientY: y*40+20});
+      await click("clear"); await choose("wall");
+      await move("pointerdown", 3, 3); await move("pointerup", 6, 5);
+      const painted = importMap(await code()).board.cells;
+      assert.deepEqual(painted.flatMap((v,i) => v === -1 ? [i] : []), [63,64,84,85,105,106]);
+      for (const tool of ["start", "end"]) {
+        await choose(tool);
+        const before = await code();
+        await move("pointerdown", 3, 3); await move("pointermove", 4, 4);
+        assert.equal(await code(), before);
+        await move("pointerup", 6, 5);
+        const result = importMap(await code()).board;
+        assert.equal(result[tool], 106);
+        assert.equal(result.cells[63], -1); assert.equal(result.cells[84], -1);
+        await click("undo"); assert.equal(await code(), before);
+      }
+      await choose("erase");
+      await move("pointerdown", 6, 5); await move("pointerup", 3, 3);
+      assert.ok(importMap(await code()).board.cells.every(v => v === 1));
+    });
     await t.test("edge: composing Enter and arrows do not mutate map or cursor", async () => {
       await click("clear"); await weightBrush(); await key("ArrowRight");
       const before = await code(), cursorBefore = nodes.get("#cursor").textContent;
@@ -89,6 +142,8 @@ test("actual UI handlers preserve map/settings across import and undo, and gate 
     await build(); nodes.get("#hint").open = true; await nodes.get("#hint").trigger("toggle");
     nodes.get("#hint").open = false; await nodes.get("#hint").trigger("toggle"); await click("finish");
     assert.equal(data.has(RECORD_KEY), false);
+    await click("sample"); await click("undo"); await click("finish");
+    assert.equal(data.has(RECORD_KEY), false); // Replacing a hinted map cannot restore eligibility.
     await build(); const ownCode = await code();
     nodes.get("#mapCode").value = ownCode; await click("importMap"); await click("undo"); await click("finish");
     assert.equal(data.has(RECORD_KEY), false); // Undo cannot launder an import into completion.
