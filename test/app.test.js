@@ -36,7 +36,7 @@ test("actual UI handlers preserve map/settings across import and undo, and gate 
     assert.ok(e, `Missing actual HTML selector ${selector}`); return e;
   }, querySelectorAll: selector => selector === "[data-mode]" ? modes : predictions,
   createElement: () => new Element(), addEventListener() {}, modelContext: {registerTool(tool) {tools.set(tool.name, tool);}}};
-  for (const [key, value] of Object.entries({document, window: {localStorage: storage, addEventListener() {}},
+  for (const [key, value] of Object.entries({document, window: {confirm: () => true, localStorage: storage, addEventListener() {}},
     navigator: {clipboard: {writeText: async text => clipboardWrites.push(text)}},
     matchMedia: () => ({matches: true}), requestAnimationFrame: () => 1, cancelAnimationFrame() {}})) {
     Object.defineProperty(globalThis, key, {value, configurable: true, writable: true});

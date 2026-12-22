@@ -3,6 +3,32 @@ import {expose, tool, canvasPointer, clamp} from "./ui.js";
 import {independentWitness} from "./achievements.js";
 import {syncAchievement, saveAchievement, eraseAchievement} from "./records.js";
 
+function confirmRemoval(message, remove) {
+  if (!window.HTMLDialogElement?.prototype.showModal) {
+    if (window.confirm(message)) remove();
+    return;
+  }
+  const dialog = document.createElement("dialog");
+  dialog.setAttribute("aria-labelledby", "removal-question");
+  const question = document.createElement("p");
+  question.id = "removal-question";
+  question.textContent = message;
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "취소";
+  cancel.autofocus = true;
+  cancel.onclick = () => dialog.close();
+  const accept = document.createElement("button");
+  accept.type = "button";
+  accept.textContent = "전체 삭제";
+  accept.onclick = () => { dialog.close(); remove(); };
+  dialog.append(question, cancel, accept);
+  document.body.append(dialog);
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  dialog.showModal();
+}
+
+
 const $ = s => document.querySelector(s);
 const colors = {bfs: "#3775c0", dijkstra: "#2d8652", astar: "#8959b4", weighted: "#be6436"};
 const names = {bfs: "BFS", dijkstra: "Dijkstra", astar: "A*", weighted: "Weighted A*"};
@@ -206,7 +232,10 @@ function solveAll(reveal = false, manual = false) {
     const witness = independentWitness(board, {source, ...attempt});
     if (witness) {
       const saved = saveAchievement(storage, witness, new Date().toISOString());
-      if (saved.saved) achievement = witness;
+      if (saved.saved) {
+        achievement = witness;
+        $("#eraseRecord").disabled = false;
+      }
       $("#recordStatus").textContent = saved.saved ? `독립 설계 완료 1 / 1${saved.summary ? "" : " · 갤러리 요약 저장 실패"}` : "목표 달성 · 기기 기록 저장 실패";
     }
   }
@@ -275,6 +304,7 @@ for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) map.ad
   stroke = null;
 });
 map.addEventListener("keydown", e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.isComposing) return;
   const keys = {ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
   if (keys[e.key]) {e.preventDefault(); cursor = {x: clamp(cursor.x + keys[e.key][0], 0, board.width - 1), y: clamp(cursor.y + keys[e.key][1], 0, board.height - 1)}; render();}
@@ -339,11 +369,11 @@ $("#importMap").addEventListener("click", () => {
       weight: next.weight, terrainCost: next.terrainCost, originMap: structuredClone(next)});
   } catch {status(`지도 코드 오류 · RRM1, 최대 ${MAX_MAP_CODE}자. 현재 지도 유지.`); $("#mapCode").focus();}
 });
-$("#eraseRecord").addEventListener("click", () => {
+$("#eraseRecord").addEventListener("click", () => confirmRemoval("독립 설계 완료 기록 1개를 지울까요?", () => {
   const result = eraseAchievement(storage);
-  if (result.erased) achievement = null;
+  if (result.erased) { achievement = null; $("#eraseRecord").disabled = true; }
   $("#recordStatus").textContent = result.erased ? `독립 설계 완료 0 / 1${result.summary ? "" : " · 갤러리 요약 삭제 실패"}` : "기기 기록 삭제 실패";
-});
+}));
 $("#weight").addEventListener("change", e => {
   const next = Number(e.target.value); if (![1, 1.5, 2, 3, 4].includes(next)) return;
   weight = next; invalidate(); status("w 변경 · 결과와 예측 초기화"); render();
@@ -368,6 +398,7 @@ window.addEventListener("pagehide", () => {running = false; if (animationId !== 
 window.addEventListener("pageshow", e => {if (e.persisted) render();});
 $("#replayCode").value = challengeCode(challenge, seed);
 const stored = syncAchievement(storage, new Date().toISOString()); achievement = stored.witness;
+  $("#eraseRecord").disabled = !achievement;
 $("#recordStatus").textContent = `독립 설계 완료 ${achievement ? 1 : 0} / 1${stored.summary ? "" : " · 기기 저장소 사용 불가"}`;
 render();
 expose([

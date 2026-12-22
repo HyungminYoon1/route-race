@@ -81,8 +81,8 @@ async function audit(page,outDir){
   additions.push('IME fixture, real Enter/undo, malformed import state preservation');
 
   const primary=await primaryFlow(page,outDir);
-
-  await page.locator('#eraseRecord').click();
+  if (!await page.locator('#eraseRecord').isVisible()) await page.locator('.device-record summary').click();
+  await page.locator('#eraseRecord').click(); await page.locator("dialog[open] button").last().click();
   const privateKey='route-race-achievement-v1';
   const durableBefore=await page.evaluate(k=>localStorage.getItem(k),privateKey);
   const summaryBefore=await page.evaluate(()=>localStorage.getItem('web-lab-progress-v1'));
@@ -107,7 +107,10 @@ async function audit(page,outDir){
     localStorage.setItem('edge-peer-private','keep');
   },peer);
   
-  await page.locator('#eraseRecord').click();
+  // The quota test left no durable record. Save a fresh design before testing isolated removal.
+  await page.locator('#run').click();
+  assert.ok(await page.locator('#eraseRecord').isEnabled());
+  await page.locator('#eraseRecord').click(); await page.locator("dialog[open] button").last().click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('edge-peer-private')),'keep','own erase retains peer private key');
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('web-lab-progress-v1')).apps['echo-vault']),peer,'own erase retains peer aggregate');
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),privateKey),null,'own erase removes own private key');
