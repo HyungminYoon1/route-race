@@ -118,3 +118,7 @@
 - Rationale: recovery within the static architecture and finite browser work; no data-retention or access-control expansion.
 - Affected: dist/src/app.js, dist/src/ui.js, dist/index.html, dist/styles.css, architecture.md.
 - Follow-up review: gesture-wide undo and saving edited maps are deferred. Any persistence or network access needs a separate explicit decision and authorization.
+
+## 2026-12-23 · 완료 기록 재확인
+
+삭제 전 탭에 남은 완료 여부가 새 달성의 저장을 막았다. 탭마다 기록을 재발행하면 지운 완료가 되살아날 수 있어 dist/src/app.js에서 복귀 시 읽기만 수행하고 새 목표 달성 시점에 다시 확인한다. 저장 형식은 유지한다. 삭제 이후 단순 복귀와 직접 재달성을 구분해 확인한다.

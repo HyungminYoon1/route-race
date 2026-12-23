@@ -1,7 +1,7 @@
 import {ALGORITHMS, CHALLENGES, defaultBoard, challengeBoard, challengeCode, parseChallengeCode, solve, paint, predictionFact, evaluateBuild, exportMap, importMap, MAX_MAP_CODE} from "./model.js";
 import {expose, tool, canvasPointer, clamp} from "./ui.js";
 import {independentWitness} from "./achievements.js";
-import {syncAchievement, saveAchievement, eraseAchievement} from "./records.js";
+import {RECORD_KEY, readAchievement, syncAchievement, saveAchievement, eraseAchievement} from "./records.js";
 
 function confirmRemoval(message, remove) {
   if (!window.HTMLDialogElement?.prototype.showModal) {
@@ -228,6 +228,7 @@ function solveAll(reveal = false, manual = false) {
   attempt.hintUsed ||= $("#hint").open;
   if (!manual) attempt.independent = false;
   results = ALGORITHMS.map(a => solve(board, a, {weight})); lockedPrediction = prediction;
+  if (manual) refreshAchievement();
   if (manual && !achievement) {
     const witness = independentWitness(board, {source, ...attempt});
     if (witness) {
@@ -397,6 +398,18 @@ function frame(now) {
 window.addEventListener("pagehide", () => {running = false; if (animationId !== null) cancelAnimationFrame(animationId); animationId = null; last = 0;});
 window.addEventListener("pageshow", e => {if (e.persisted) render();});
 $("#replayCode").value = challengeCode(challenge, seed);
+function refreshAchievement() {
+  const latest = readAchievement(storage);
+  if (Boolean(latest) === Boolean(achievement)) return;
+  achievement = latest;
+  $("#eraseRecord").disabled = !achievement;
+  $("#recordStatus").textContent = `독립 설계 완료 ${achievement ? 1 : 0} / 1`;
+}
+window.addEventListener("storage", e => {
+  if (e.key === RECORD_KEY || e.key === null) refreshAchievement();
+});
+window.addEventListener("focus", refreshAchievement);
+window.addEventListener("pageshow", refreshAchievement);
 const stored = syncAchievement(storage, new Date().toISOString()); achievement = stored.witness;
   $("#eraseRecord").disabled = !achievement;
 $("#recordStatus").textContent = `독립 설계 완료 ${achievement ? 1 : 0} / 1${stored.summary ? "" : " · 기기 저장소 사용 불가"}`;
