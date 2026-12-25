@@ -68,7 +68,7 @@ function showReplayCode() {
   field.placeholder = source === "challenge" ? "" : "다른 도전의 RR1 코드 입력";
 }
 function replace(next, text, options) {
-  pushHistory();
+  pushHistory({ includeSettings: true });
   stroke = null;
   board = next; baseline = structuredClone(next); edited = false; invalidate();
   source = options.source; mission = options.mission; originMap = options.originMap ?? null;
@@ -85,9 +85,10 @@ function replace(next, text, options) {
 function loadChallenge(id, nextSeed) {
   replace(challengeBoard(id, nextSeed), "새 도전입니다.", {challenge: id, seed: nextSeed, mission: "predict", source: "challenge"});
 }
-function pushHistory() {
+function pushHistory({ includeSettings = false } = {}) {
   // All edits of one attempt share eligibility, so undo cannot erase hint or tool use.
-  history.push({attempt, ...structuredClone({board, baseline, source, mission, weight, terrainCost, edited, challenge, seed, originMap, cursor})});
+  const settings = includeSettings ? {weight, terrainCost} : null;
+  history.push({attempt, settings, ...structuredClone({board, baseline, source, mission, edited, challenge, seed, originMap, cursor})});
   if (history.length > 32) history.shift();
 }
 function snapshot(result) {
@@ -343,7 +344,9 @@ $("#undo").addEventListener("click", () => {
   if (!history.length) return;
   const imported = source === "import";
   stroke = null;
-  ({board, baseline, source, mission, weight, terrainCost, edited, challenge, seed, originMap, cursor, attempt} = history.pop());
+  const previous = history.pop();
+  ({board, baseline, source, mission, edited, challenge, seed, originMap, cursor, attempt} = previous);
+  if (previous.settings) ({weight, terrainCost} = previous.settings);
   if (imported) attempt.independent = false;
   attempt.hintUsed ||= $("#hint").open;
   $("#missionMode").value = mission; $("#challenge").value = challenge;
