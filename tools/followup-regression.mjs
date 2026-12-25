@@ -29,4 +29,26 @@ export const checks = {
     assert.match(cleared, /0 \/ 1/);
     assert.match(await peer.locator("#recordStatus").textContent(), /1 \/ 1/);
   },
+  async G06(page) {
+    const code = page.locator("#replayCode"), click = id => page.locator("#"+id).click();
+    await code.fill("RR1-maze-2026");
+    await click("replay");
+    await click("sample");
+    assert.equal(await code.inputValue(), "", "no RR1 code for defaultBoard");
+    await click("finish");
+    assert.match(await page.locator("#comparison").innerText(), /최소 비용: 19/);
+    await click("undo");
+    assert.equal(await code.inputValue(), "RR1-maze-2026");
+    await click("clear");
+    assert.equal(await code.inputValue(), "");
+    await page.locator("details.map-sharing summary").click();
+    await click("exportMap");
+    const original = await page.locator("#mapCode").inputValue();
+    await click("random");
+    await page.locator("#mapCode").fill(original);
+    await click("importMap");
+    assert.equal(await code.inputValue(), "");
+    await click("exportMap");
+    assert.equal(await page.locator("#mapCode").inputValue(), original);
+  },
 };

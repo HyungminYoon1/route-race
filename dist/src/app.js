@@ -62,6 +62,11 @@ function freshSeed() {
   if (value === seed) value = (value ^ 0x9e3779b9) >>> 0;
   return value;
 }
+function showReplayCode() {
+  const field = $("#replayCode");
+  field.value = source === "challenge" ? challengeCode(challenge, seed) : "";
+  field.placeholder = source === "challenge" ? "" : "다른 도전의 RR1 코드 입력";
+}
 function replace(next, text, options) {
   pushHistory();
   stroke = null;
@@ -74,7 +79,7 @@ function replace(next, text, options) {
   if (source === "build") terrainCost = 5;
   cursor = {x: board.start % board.width, y: Math.floor(board.start / board.width)};
   $("#weight").value = String(weight); $("#terrainCost").value = String(terrainCost);
-  $("#replayCode").value = challengeCode(challenge, seed);
+  showReplayCode();
   status(text); render();
 }
 function loadChallenge(id, nextSeed) {
@@ -343,7 +348,7 @@ $("#undo").addEventListener("click", () => {
   attempt.hintUsed ||= $("#hint").open;
   $("#missionMode").value = mission; $("#challenge").value = challenge;
   $("#weight").value = String(weight); $("#terrainCost").value = String(terrainCost);
-  $("#replayCode").value = challengeCode(challenge, seed);
+  showReplayCode();
   invalidate(); status("되돌림 · 결과와 예측 초기화"); render();
 });
 $("#terrainCost").addEventListener("change", e => {
@@ -397,7 +402,7 @@ function frame(now) {
 }
 window.addEventListener("pagehide", () => {running = false; if (animationId !== null) cancelAnimationFrame(animationId); animationId = null; last = 0;});
 window.addEventListener("pageshow", e => {if (e.persisted) render();});
-$("#replayCode").value = challengeCode(challenge, seed);
+showReplayCode();
 function refreshAchievement() {
   const latest = readAchievement(storage);
   if (Boolean(latest) === Boolean(achievement)) return;
