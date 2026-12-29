@@ -351,7 +351,7 @@ $("#undo").addEventListener("click", () => {
   attempt.hintUsed ||= $("#hint").open;
   $("#missionMode").value = mission; $("#challenge").value = challenge;
   $("#weight").value = String(weight); $("#terrainCost").value = String(terrainCost);
-  showReplayCode();
+  if (previous.settings) showReplayCode();
   invalidate(); status("되돌림 · 결과와 예측 초기화"); render();
 });
 $("#terrainCost").addEventListener("change", e => {

@@ -2,6 +2,14 @@
 import assert from "node:assert/strict";
 
 export const checks = {
+  async J11(page) {
+    await page.locator("#map").press("ArrowRight");
+    await page.keyboard.press("Space");
+    assert.ok(await page.isEnabled("#undo"));
+    await page.fill("#replayCode","RR1-maze-2026");
+    await page.click("#undo");
+    assert.equal(await page.inputValue("#replayCode"), "RR1-maze-2026");
+  },
   async I09(page) {
     const map = page.locator("#map");
     const values = async () => [await page.inputValue("#weight"), await page.inputValue("#terrainCost")];
