@@ -363,17 +363,27 @@ $("#terrainCost").addEventListener("change", e => {
 });
 $("#hint").addEventListener("toggle", () => {if ($("#hint").open) attempt.hintUsed = true;});
 $("#exportMap").addEventListener("click", () => {
+  $("#copyFallback").hidden = true;
   $("#mapCode").value = exportMap(board, terrainCost, weight); status("지도 코드 생성됨");
 });
 $("#copyMap").addEventListener("click", async () => {
-  const code = exportMap(board, terrainCost, weight); $("#mapCode").value = code;
+  const code = exportMap(board, terrainCost, weight);
+  const output = $("#copyFallback");
+  output.hidden = true;
   try {await navigator.clipboard.writeText(code); status("지도 코드 복사됨");}
-  catch {$("#mapCode").focus(); $("#mapCode").select(); status("자동 복사 불가 · 선택한 코드를 직접 복사하세요.");}
+  catch {
+    output.value = code;
+    output.hidden = false;
+    output.focus();
+    output.select();
+    status("자동 복사 불가 · 선택한 코드를 직접 복사하세요.");
+  }
 });
 $("#importMap").addEventListener("click", () => {
   try {
     // Validate the complete payload before mutating any editor state.
     const next = importMap($("#mapCode").value);
+    $("#copyFallback").hidden = true;
     replace(next.board, "지도 가져옴 · 되돌리기 가능", {source: "import", mission: "predict",
       weight: next.weight, terrainCost: next.terrainCost, originMap: structuredClone(next)});
   } catch {status(`지도 코드 오류 · RRM1, 최대 ${MAX_MAP_CODE}자. 현재 지도 유지.`); $("#mapCode").focus();}

@@ -2,6 +2,31 @@
 import assert from "node:assert/strict";
 
 export const checks = {
+  async K15(page) {
+    await page.click(".map-sharing summary");
+    await page.click("#exportMap");
+    const original = await page.inputValue("#mapCode");
+    await page.press("#map","ArrowRight");
+    await page.press("#map","Space");
+    await page.click("#exportMap");
+    const edited = await page.inputValue("#mapCode");
+    assert.notEqual(edited,original);
+    await page.fill("#mapCode",original);
+    await page.evaluate(() => Object.defineProperty(navigator,"clipboard",{value:{
+      writeText: async value => {window.copiedMap=value;}
+    }}));
+    await page.click("#copyMap");
+    assert.equal(await page.evaluate(()=>window.copiedMap),edited);
+    assert.equal(await page.inputValue("#mapCode"),original);
+    await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error("blocked");};});
+    await page.click("#copyMap");
+    assert.equal(await page.inputValue("#mapCode"),original);
+    assert.equal(await page.inputValue("#copyFallback"),edited);
+    assert.ok(await page.isVisible("#copyFallback"));
+    await page.click("#importMap");
+    await page.click("#exportMap");
+    assert.equal(await page.inputValue("#mapCode"),original);
+  },
   async J11(page) {
     await page.locator("#map").press("ArrowRight");
     await page.keyboard.press("Space");
