@@ -388,11 +388,14 @@ $("#importMap").addEventListener("click", () => {
       weight: next.weight, terrainCost: next.terrainCost, originMap: structuredClone(next)});
   } catch {status(`지도 코드 오류 · RRM1, 최대 ${MAX_MAP_CODE}자. 현재 지도 유지.`); $("#mapCode").focus();}
 });
-$("#eraseRecord").addEventListener("click", () => confirmRemoval("독립 설계 완료 기록 1개를 지울까요?", () => {
-  const result = eraseAchievement(storage);
-  if (result.erased) { achievement = null; $("#eraseRecord").disabled = true; }
-  $("#recordStatus").textContent = result.erased ? `독립 설계 완료 0 / 1${result.summary ? "" : " · 갤러리 요약 삭제 실패"}` : "기기 기록 삭제 실패";
-}));
+$("#eraseRecord").addEventListener("click", () => {
+  $("#eraseRecord").focus({preventScroll:true});
+  confirmRemoval("독립 설계 완료 기록 1개를 지울까요?", () => {
+    const result = eraseAchievement(storage);
+    if (result.erased) { achievement = null; $("#eraseRecord").disabled = true; }
+    $("#recordStatus").textContent = result.erased ? `독립 설계 완료 0 / 1${result.summary ? "" : " · 갤러리 요약 삭제 실패"}` : "기기 기록 삭제 실패";
+  });
+});
 $("#weight").addEventListener("change", e => {
   const next = Number(e.target.value); if (![1, 1.5, 2, 3, 4].includes(next)) return;
   weight = next; invalidate(); status("w 변경 · 결과와 예측 초기화"); render();
