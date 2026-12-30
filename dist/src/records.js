@@ -27,8 +27,11 @@ export function syncAchievement(storage, updatedAt) {
   // An initial view never writes a zero record. Remove only a stale own badge.
   return {witness, summary: witness ? reportProgress(storage, 1, ACHIEVEMENT_TOTAL, updatedAt) : clearProgress(storage)};
 }
-export function eraseAchievement(storage) {
+export function eraseAchievement(storage, expected) {
   try {
+    if (expected !== undefined && (!expected || readAchievement(storage) !== expected)) {
+      return {erased: false, changed: true, summary: false};
+    }
     storage.removeItem(RECORD_KEY);
     return {erased: true, summary: clearProgress(storage)};
   } catch {return {erased: false, summary: false};}

@@ -2,6 +2,33 @@
 import assert from "node:assert/strict";
 
 export const checks = {
+  async U01(page) {
+    const seed = x => page.evaluate(async offset => {
+      const {defaultBoard, paint} = await import("./src/model.js");
+      const {buildWitness} = await import("./src/achievements.js");
+      const {saveAchievement} = await import("./src/records.js");
+      let board = defaultBoard();
+      board.cells.fill(1);
+      for (let i = offset; i < offset + 3; i++) board = paint(board, i, 5, "weight");
+      const witness = buildWitness(board);
+      if (!saveAchievement(localStorage, witness, new Date().toISOString()).saved) throw Error("save");
+      return witness;
+    }, x);
+    await seed(4);
+    await page.reload();
+    await page.click(".device-record summary");
+    await page.click("#eraseRecord");
+    const next = await seed(8);
+    const confirm = page.getByRole("button", {name:"전체 삭제"});
+    await confirm.click();
+    const read = () => page.evaluate(() => JSON.parse(localStorage.getItem("route-race-achievement-v1"))?.build);
+    await page.waitForFunction(() => /바뀌|0 \/ 1/.test(document.querySelector("#recordStatus").textContent));
+    assert.deepEqual(await read(), next);
+    assert.match(await page.innerText("#recordStatus"), /바뀌/);
+    await page.click("#eraseRecord");
+    await confirm.click();
+    await page.waitForFunction(() => !localStorage.getItem("route-race-achievement-v1"));
+  },
   async S02(page) {
     await page.evaluate(async()=>{
       const {defaultBoard,paint}=await import("./src/model.js");

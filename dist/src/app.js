@@ -2,10 +2,15 @@ import {ALGORITHMS, CHALLENGES, defaultBoard, challengeBoard, challengeCode, par
 import {expose, tool, canvasPointer, clamp} from "./ui.js";
 import {independentWitness} from "./achievements.js";
 import {RECORD_KEY, readAchievement, syncAchievement, saveAchievement, eraseAchievement} from "./records.js";
+import {withProgressLock as lock} from "./progress.js";
+
+function withProgressLock(action) {
+  return lock(action, () => { $("#recordStatus").textContent = "기기 기록을 갱신하지 못했습니다. 다시 시도하세요."; });
+}
 
 function confirmRemoval(message, remove) {
   if (!window.HTMLDialogElement?.prototype.showModal) {
-    if (window.confirm(message)) remove();
+    if (window.confirm(message)) return remove();
     return;
   }
   const dialog = document.createElement("dialog");
@@ -238,12 +243,16 @@ function solveAll(reveal = false, manual = false) {
   if (manual && !achievement) {
     const witness = independentWitness(board, {source, ...attempt});
     if (witness) {
-      const saved = saveAchievement(storage, witness, new Date().toISOString());
-      if (saved.saved) {
-        achievement = witness;
-        $("#eraseRecord").disabled = false;
-      }
-      $("#recordStatus").textContent = saved.saved ? `독립 설계 완료 1 / 1${saved.summary ? "" : " · 갤러리 요약 저장 실패"}` : "목표 달성 · 기기 기록 저장 실패";
+      withProgressLock(() => {
+        refreshAchievement();
+        if (achievement) return;
+        const saved = saveAchievement(storage, witness, new Date().toISOString());
+        if (saved.saved) {
+          achievement = witness;
+          $("#eraseRecord").disabled = false;
+        }
+        $("#recordStatus").textContent = saved.saved ? `독립 설계 완료 1 / 1${saved.summary ? "" : " · 갤러리 요약 저장 실패"}` : "목표 달성 · 기기 기록 저장 실패";
+      });
     }
   }
   running = !reveal && !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -390,8 +399,17 @@ $("#importMap").addEventListener("click", () => {
 });
 $("#eraseRecord").addEventListener("click", () => {
   $("#eraseRecord").focus({preventScroll:true});
-  confirmRemoval("독립 설계 완료 기록 1개를 지울까요?", () => {
-    const result = eraseAchievement(storage);
+  const expected = achievement;
+  return confirmRemoval("독립 설계 완료 기록 1개를 지울까요?", async () => {
+    // Let changes queued behind the native confirm fallback reach this tab.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const result = await withProgressLock(() => eraseAchievement(storage, expected));
+    if (!result) return;
+    if (result.changed) {
+      refreshAchievement();
+      $("#recordStatus").textContent = `독립 설계 완료 ${achievement ? 1 : 0} / 1 · 기록이 바뀌어 삭제하지 않았습니다. 최신 기록을 확인하세요.`;
+      return;
+    }
     if (result.erased) { achievement = null; $("#eraseRecord").disabled = true; }
     $("#recordStatus").textContent = result.erased ? `독립 설계 완료 0 / 1${result.summary ? "" : " · 갤러리 요약 삭제 실패"}` : "기기 기록 삭제 실패";
   });
@@ -421,7 +439,7 @@ window.addEventListener("pageshow", e => {if (e.persisted) render();});
 showReplayCode();
 function refreshAchievement() {
   const latest = readAchievement(storage);
-  if (Boolean(latest) === Boolean(achievement)) return;
+  if (latest === achievement) return;
   achievement = latest;
   $("#eraseRecord").disabled = !achievement;
   $("#recordStatus").textContent = `독립 설계 완료 ${achievement ? 1 : 0} / 1`;
@@ -431,9 +449,12 @@ window.addEventListener("storage", e => {
 });
 window.addEventListener("focus", refreshAchievement);
 window.addEventListener("pageshow", refreshAchievement);
-const stored = syncAchievement(storage, new Date().toISOString()); achievement = stored.witness;
+withProgressLock(() => {
+  const stored = syncAchievement(storage, new Date().toISOString());
+  achievement = stored.witness;
   $("#eraseRecord").disabled = !achievement;
-$("#recordStatus").textContent = `독립 설계 완료 ${achievement ? 1 : 0} / 1${stored.summary ? "" : " · 기기 저장소 사용 불가"}`;
+  $("#recordStatus").textContent = `독립 설계 완료 ${achievement ? 1 : 0} / 1${stored.summary ? "" : " · 기기 저장소 사용 불가"}`;
+});
 render();
 expose([
   tool("read_route_state", "Read transient board configuration and actual computed result summaries.", {}, () => summary(), true),
